@@ -1,0 +1,143 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dibujo App</title>
+    
+    <!-- Etiquetas para que el móvil la reconozca como App -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+        canvas { touch-action: none; background: white; cursor: crosshair; }
+        .tool-active { @apply ring-4 ring-blue-500 scale-110; }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen flex flex-col items-center p-4 text-white font-sans">
+
+    <div class="w-full max-w-md flex flex-col h-[90vh] gap-4">
+        <!-- Toolbar Superior -->
+        <div class="bg-slate-800 p-4 rounded-3xl border border-slate-700 flex items-center justify-between shadow-xl">
+            <div class="flex gap-4">
+                <button id="penBtn" class="text-2xl transition-all scale-125">✏️</button>
+                <button id="eraserBtn" class="text-2xl opacity-50 transition-all">🧽</button>
+            </div>
+            <div class="flex items-center gap-3">
+                <input type="color" id="colorPicker" value="#3b82f6" class="w-8 h-8 bg-transparent border-none">
+                <input type="range" id="lineWidth" min="2" max="50" value="10" class="w-20 accent-blue-500">
+            </div>
+        </div>
+
+        <!-- El Lienzo -->
+        <div id="canvasContainer" class="flex-1 bg-white rounded-3xl overflow-hidden shadow-2xl border-4 border-slate-800 relative">
+            <canvas id="mainCanvas" class="w-full h-full"></canvas>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="grid grid-cols-2 gap-3">
+            <button id="clearBtn" class="bg-slate-800 py-4 rounded-2xl font-bold border border-slate-700">Limpiar</button>
+            <button id="saveBtn" class="bg-blue-600 py-4 rounded-2xl font-bold shadow-lg">Capturar</button>
+        </div>
+    </div>
+
+    <!-- Overlay de Captura -->
+    <div id="overlay" class="fixed inset-0 bg-black/95 z-50 hidden flex flex-col items-center justify-center p-6">
+        <p class="mb-4 text-blue-400 font-medium">Mantén presionado para guardar:</p>
+        <img id="finalImg" class="max-w-full max-h-[70vh] rounded-xl border border-slate-700">
+        <button id="closeOverlay" class="mt-8 bg-white text-black px-10 py-3 rounded-full font-bold">Cerrar</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+        const colorPicker = document.getElementById('colorPicker');
+        const lineWidth = document.getElementById('lineWidth');
+        const penBtn = document.getElementById('penBtn');
+        const eraserBtn = document.getElementById('eraserBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const overlay = document.getElementById('overlay');
+        const finalImg = document.getElementById('finalImg');
+        const closeOverlay = document.getElementById('closeOverlay');
+
+        let painting = false;
+        let isEraser = false;
+
+        function setup() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }
+
+        function getXY(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function start(e) {
+            painting = true;
+            const {x, y} = getXY(e);
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function draw(e) {
+            if (!painting) return;
+            if (e.cancelable) e.preventDefault();
+            const {x, y} = getXY(e);
+            ctx.lineWidth = lineWidth.value;
+            ctx.strokeStyle = isEraser ? 'white' : colorPicker.value;
+            ctx.lineTo(x, y);
+            ctx.stroke();
+        }
+
+        penBtn.onclick = () => { 
+            isEraser = false; 
+            penBtn.style.opacity = "1"; penBtn.style.transform = "scale(1.25)";
+            eraserBtn.style.opacity = "0.5"; eraserBtn.style.transform = "scale(1)";
+        };
+        
+        eraserBtn.onclick = () => { 
+            isEraser = true; 
+            eraserBtn.style.opacity = "1"; eraserBtn.style.transform = "scale(1.25)";
+            penBtn.style.opacity = "0.5"; penBtn.style.transform = "scale(1)";
+        };
+
+        clearBtn.onclick = () => {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        };
+
+        saveBtn.onclick = () => {
+            finalImg.src = canvas.toDataURL('image/png');
+            overlay.classList.remove('hidden');
+        };
+
+        closeOverlay.onclick = () => overlay.classList.add('hidden');
+
+        canvas.addEventListener('mousedown', start);
+        window.addEventListener('mousemove', draw);
+        window.addEventListener('mouseup', () => painting = false);
+        canvas.addEventListener('touchstart', start, {passive: false});
+        canvas.addEventListener('touchmove', draw, {passive: false});
+        canvas.addEventListener('touchend', () => painting = false);
+
+        window.addEventListener('resize', setup);
+        window.onload = setup;
+    </script>
+</body>
+</html>
+
+```
